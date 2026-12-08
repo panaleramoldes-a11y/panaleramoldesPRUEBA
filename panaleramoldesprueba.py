@@ -1779,7 +1779,17 @@ else:
                                 nombre_vendedor = vendedores_dict.get(
                                     id_vendedor_str, f"Vendedor {id_vendedor_str}"
                                 )
-                                st.markdown(f"👤 **{v['Cliente']}**\n\n👔 {nombre_vendedor}")
+                                forma_entrega = str(v.get("Forma_Entrega") or "Mostrador").strip()
+                                iconos_entrega = {
+                                    "Mostrador": "🏪",
+                                    "Cadete": "🏍️",
+                                    "Reparto": "🚚",
+                                }
+                                icono_ent = iconos_entrega.get(forma_entrega, "📦")
+                                st.markdown(
+                                    f"👤 **{v['Cliente']}**\n\n"
+                                    f"👔 {nombre_vendedor} &nbsp;|&nbsp; {icono_ent} **{forma_entrega}**"
+                                )
         
                             with c_monto:
                                 monto_numerico = calcular_total_pendiente(v)
