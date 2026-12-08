@@ -1708,13 +1708,39 @@ else:
         def abrir_pendientes():
             import json
             import re
-        
-            def limpiar_monto(texto):
-                solo_numeros = re.sub(r"[^\d.]", "", texto.replace(",", ""))
-                try:
-                    return float(solo_numeros)
-                except:
-                    return 0.0
+
+            def calcular_total_pendiente(venta_row):
+                # 1. Fuente principal y exacta: sumar subtotales del carrito en Detalle_JSON
+                raw_det = venta_row.get("Detalle_JSON")
+                if raw_det:
+                    try:
+                        items = json.loads(raw_det) if isinstance(raw_det, str) else raw_det
+                        if isinstance(items, list) and items:
+                            return sum(float(it.get("subtotal", 0)) for it in items)
+                    except Exception:
+                        pass
+
+                # 2. Fallback: sumar montos estructurados en Pagos_JSON
+                raw_pag = venta_row.get("Pagos_JSON")
+                if raw_pag:
+                    try:
+                        pagos = json.loads(raw_pag) if isinstance(raw_pag, str) else raw_pag
+                        if isinstance(pagos, list) and pagos:
+                            total_p = sum(float(p.get("monto", 0)) for p in pagos)
+                            if total_p > 0:
+                                return total_p
+                    except Exception:
+                        pass
+
+                # 3. Último fallback: extraer solo cifras precedidas por '$' en Metodo_Pago
+                texto = str(venta_row.get("Metodo_Pago", "0"))
+                montos_txt = re.findall(r'\$\s*([\d.,]+)', texto)
+                if montos_txt:
+                    try:
+                        return sum(float(m.replace(",", "")) for m in montos_txt)
+                    except Exception:
+                        pass
+                return 0.0
         
             try:
                 vendedores_dict = {}
@@ -1756,7 +1782,7 @@ else:
                                 st.markdown(f"👤 **{v['Cliente']}**\n\n👔 {nombre_vendedor}")
         
                             with c_monto:
-                                monto_numerico = limpiar_monto(v.get("Metodo_Pago", "0"))
+                                monto_numerico = calcular_total_pendiente(v)
                                 st.markdown(f"💰 **Total:**\n\n### ${monto_numerico:,.0f}")
         
                             with c_acciones:
